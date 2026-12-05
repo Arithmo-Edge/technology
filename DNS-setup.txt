@@ -1,0 +1,69 @@
+প্রজেক্টের স্কেলিং ও নিরাপত্তার জন্য এটিই সবচেয়ে সেরা এবং প্রফেশনাল আর্কিটেকচার (Multi-Repo Federated Architecture)!
+প্রতিটি পোর্টাল আলাদা রিপোজিটরিতে থাকায় এবং প্রশ্ন ব্যাংক ও কোর ইঞ্জিন আলাদা রাখা মানে আপনার সিস্টেমটি একদম মডুলার। এই আর্কিটেকচারটি Cloudflare-এ নিখুঁতভাবে চালানোর জন্য আপনাকে নিচের ৩টি কারিগরি বিষয় নিশ্চিত করতে হবে:
+
+১. পোর্টালগুলোর ডিপ্লয়মেন্ট (Public Frontend Repos)
+
+• আপনার ১৪টি পোর্টালের প্রতিটি রিপোজিটরি (যেমন: forge-studio, contest-portal) আলাদাভাবে Cloudflare Pages-এ যুক্ত করবেন এবং সেগুলোর Custom Domain হিসেবে নিজ নিজ সাবডোমেইন (https://arithmoedge.com, https://arithmoedge.com) বসিয়ে দেবেন।
+• প্রতিটি পোর্টাল স্বাধীনভাবে বিল্ড ও ডিপ্লয় হবে।
+
+২. প্রশ্ন ব্যাংক ও কোর ইঞ্জিনের নিরাপত্তা (Private Repos - খুবই জরুরি!)
+
+• রিপোজিটরি অবশ্যই Private রাখবেন: আপনার প্রশ্ন ব্যাংক (Question Bank) এবং কোর ইঞ্জিন (Core Engine) রিপোজিটরিগুলো GitHub-এ অবশ্যই Private মোডে রাখবেন, যাতে কেউ গিটহাবে সার্চ করে কনটেস্টের প্রশ্ন বা ভেরিফিকেশন লজিক দেখে ফেলতে না পারে।
+• কোর ইঞ্জিন (Backend API): কোর ইঞ্জিনটি (যেখানে Gmail SSO হ্যান্ডলার, SymPy ম্যাথ ভেরিফায়ার ও AI ইঞ্জিন থাকবে) হোস্ট করবেন Render / Koyeb অথবা Cloudflare Workers-এ এবং সেটিকে https://arithmoedge.com সাবডোমেইনের সাথে যুক্ত করে দেবেন।
+• প্রশ্ন ব্যাংক (Question Bank): প্রশ্নগুলো সরাসরি ফ্রন্টএন্ড রিপোজিটরিতে রাখবেন না। প্রশ্ন ব্যাংক রিপোজিটরি থেকে একটি অটোমেটেড স্ক্রিপ্টের (GitHub Actions) মাধ্যমে ভেরিফায়েড প্রশ্নগুলো সরাসরি Supabase ডেটাবেসে পুশ করবেন—যাতে কেবল কোর ইঞ্জিন (https://arithmoedge.com)-ই কনটেস্ট শুরু হলে প্রশ্নগুলো পড়তে পারে।
+
+৩. আন্তঃপোর্টাল সংযোগ ও একক লগইন (Inter-Portal Connections & SSO)
+
+যেহেতু ১৪টি পোর্টাল আলাদা আলাদা রিপোজিটরি, তাই তাদের মধ্যে যোগাযোগ ও লগইন শেয়ার করার জন্য নিচের দুটি নিয়ম মেনে চলবেন:
+• Shared Auth Cookie (.arithmoedge.com): কোর ইঞ্জিন বা Supabase Auth-এ সেশন কুকির ডোমেইন .arithmoedge.com সেট করে দেবেন। এতে ইউজার arithmoedge.com-এ Gmail দিয়ে লগইন করলে বাকি সব রিপোজিটরির সাবডোমেইনে (forge., contests., standings.) অটোমেটিক লগইন অবস্থায় থাকবে।
+• CORS পলিসি (Security Shield): আপনার কোর ইঞ্জিনের (https://arithmoedge.com) ব্যাকএন্ডে CORS (Cross-Origin Resource Sharing) সেটিংসে শুধুমাত্র *.arithmoedge.com ডোমেইনগুলোকে অ্যালাউ (Whitelist) করে দেবেন। এতে বাইরের কোনো ফেক ওয়েবসাইট আপনার কোর ইঞ্জিন বা ম্যাথ এপিআই ব্যবহার করতে পারবে না।
+
+সংক্ষিপ্ত আর্কিটেকচার ম্যাপ
+
+
+রিপোজিটরির ধরন	GitHub স্ট্যাটাস	কোথায় চলবে?	সাবডোমেইন উদাহরণ
+১৪টি পোর্টাল	Public / Private	Cloudflare Pages	https://arithmoedge.com, https://arithmoedge.com
+কোর ইঞ্জিন (API & Math)	Private	Render / Cloudflare Workers	https://arithmoedge.com
+প্রশ্ন ব্যাংক (JSON/LaTeX)	Private	GitHub Actions ➔ Supabase DB	কোনো পাবলিক URL থাকবে না (সম্পূর্ণ গোপন)
+
+
+
+
+
+
+
+
+কোড থাকবে GitHub-এ এবং ডোমেইন কিনবেন সরাসরি Cloudflare Registrar থেকে—তাহলে তো আরও সহজ! এক্ষেত্রে কোনো আলাদা হোস্টিং বিল লাগবে না, সম্পূর্ণ ফ্রি Cloudflare Pages দিয়েই GitHub থেকে সরাসরি আপনার ডোমেইন ও ১৪টি সাবডোমেইন চলবে।
+যেহেতু আপনি Cloudflare থেকেই ডোমেইন কিনবেন, তাই আপনাকে Nameserver বদলানোর কোনো ঝামেলাই করতে হবে না। পুরো প্রক্রিয়াটি মাত্র ৩টি ধাপে শেষ হবে:
+
+১. Cloudflare থেকে ডোমেইন কেনা
+
+১. Cloudflare Dashboard-এ লগইন করে বাম মেনু থেকে Domain Registration ➔ Register Domains-এ যান।
+২. arithmoedge.com লিখে সার্চ করুন এবং ডুয়াল কারেন্সি কার্ড দিয়ে কিনে ফেলুন (পাইকারি দামে মাত্র ~$১০.৪৪/বছর)।
+৩. কেনা শেষ হলেই ডোমেইনটি অটোমেটিক আপনার Cloudflare অ্যাকাউন্টের হোমপেজে চলে আসবে।
+
+২. GitHub রিপোজিটরিগুলো Cloudflare Pages-এ যুক্ত করা
+
+আপনার GitHub-এর কোড সরাসরি আপনার ডোমেইনে দেখানোর জন্য Cloudflare Pages ব্যবহার করবেন (এটি আনলিমিটেড ফ্রি এবং GitHub-এ কোড পুশ করলেই অটো আপডেট হয়):
+১. Cloudflare ড্যাশবোর্ডের বাম পাশের মেনু থেকে Workers & Pages ➔ Create ➔ Pages ➔ Connect to Git-এ ক্লিক করুন।
+২. আপনার GitHub অ্যাকাউন্টটি কানেক্ট করুন।
+৩. ধরুন আপনার GitHub-এ forge-studio নামে একটি রিপোজিটরি আছে—সেটি সিলেক্ট করে Begin setup ➔ Save and Deploy চাপুন।
+৪. একই নিয়মে আপনার মূল ওয়েবসাইট (arithmo-edge), contests, এবং standings-এর GitHub রিপোজিটরিগুলোও একটি একটি করে ডিপ্লয় করে নিন।
+
+৩. সাবডোমেইন (forge, contests, standings) কানেক্ট করা
+
+এখন প্রতিটি ডিপ্লয় করা প্রজেক্টের সাথে আপনার কেনা ডোমেইনের সাবডোমেইন জুড়ে দেওয়ার পালা (এখানে কোনো ম্যানুয়াল DNS রেকর্ড লিখতে হবে না):
+১. Cloudflare-এ আপনার ডিপ্লয় করা forge-studio প্রজেক্টটির ভেতরে ঢুকুন এবং উপরের Custom domains ট্যাবে ক্লিক করুন।
+২. "Set up a custom domain" বাটনে ক্লিক করে লিখুন: https://arithmoedge.com।
+৩. Continue ➔ Activate domain চাপুন। যেহেতু ডোমেইনটি Cloudflare-এর ভেতরেই কেনা, তাই মাত্র ৩০ সেকেন্ডের মধ্যে https://arithmoedge.com লাইভ হয়ে যাবে!
+৪. ঠিক একইভাবে:
+• মূল প্রজেক্টের Custom domain-এ লিখুন: arithmoedge.com
+• কনটেস্ট প্রজেক্টের Custom domain-এ লিখুন: https://arithmoedge.com
+• স্ট্যান্ডিংস প্রজেক্টের Custom domain-এ লিখুন: https://arithmoedge.com
+
+বোনাস সুবিধা (আপনার এই সেটআপে যা অটোমেটিক পাবেন)
+
+• Auto CI/CD: আপনি যখনই আপনার কম্পিউটার বা ফোনের GitHub-এ কোড আপডেট (git push) করবেন, Cloudflare অটোমেটিক ৩০ সেকেন্ডের মধ্যে নতুন কোড বিল্ড করে আপনার সাবডোমেইনে লাইভ করে দেবে।
+• Unlimited Bandwidth & Free SSL: কোনো ট্রাফিক লিমিট বা SSL সার্টিফিকেট রিনিউ করার ঝামেলা নেই।
+
+
